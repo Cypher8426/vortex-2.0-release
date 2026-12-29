@@ -498,6 +498,9 @@ nav .logsb{flex:none;margin-top:auto;border-bottom:1px solid var(--line)}nav .lo
 #Rest .veil{position:absolute;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:2}
 #Rest .sheet{width:100%;background:var(--card);border:1px solid var(--edge);border-radius:20px 20px 0 0;padding:14px;display:flex;flex-direction:column;gap:8px}
 #Rest .sheet input[type=datetime-local]{width:100%;box-sizing:border-box;min-height:42px}
+#Rest button.bin{flex:none;position:relative;width:52px;height:52px;padding:0;border-radius:50%;border:0;background:#c6282833;color:#ff5a5a!important;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#Rest button.bin svg{pointer-events:none}#Rest .bin .ring{position:absolute;inset:0;width:100%;height:100%;rotate:-90deg}#Rest .bin .ring circle{stroke:#ff3b3b;stroke-width:3;stroke-dasharray:100;stroke-dashoffset:100}
+#Rest .bin.h .ring circle{stroke-dashoffset:0;transition:stroke-dashoffset .8s linear}
 @media(prefers-reduced-motion:reduce){#Rest *{animation:none!important}}
 </style>
 <script>
@@ -507,27 +510,28 @@ const R=()=>{const r=D.rest||={};r.goal||=8;r.nights||=[];r.pre||=[];return r};
 const sv=p=>`<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`;
 const H=n=>(n.e-n.s)/36e5,f=h=>{const s=Math.floor(h*3600+1e-3);return Math.floor(s/3600)+'h '+Math.floor(s/60)%60+'m '+s%60+'s'},tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),loc=t=>new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return [s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')};
-let doom_=0,sheet='',edit=null,pg=0,rate=null,songs_=[],mins=0,until=0,armed=false;
+let held=0,sheet='',edit=null,pg=0,rate=null,songs_=[],mins=0,until=0,armed=false;
 const SKY=[[6,10],[18,34],[29,6],[70,9],[86,26],[93,56],[8,62],[60,3],[80,72],[16,86],[42,14],[90,90]].map(([x,y],i)=>`<i class="st" style="left:${x}%;top:${y}%;animation-delay:${-i*.55}s;scale:${i%3?.6:1}"></i>`).join('')+'<i class="shoot"></i>';
 const say=(r,last)=>r.start?'Phone down, eyes closed. I’ve got the clock.':!last?'Your first night starts with one tap.':H(last)>=r.goal?'You slept like you meant it.':H(last)>=r.goal-1.5?'So close. A slightly earlier night does it.':'Short one. Be kind to yourself tonight.';
+const bin=id=>`<button class="bin" data-del="${id}" aria-label="Hold to delete"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" pathLength="100"/></svg>${sv('M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13')}</button>`;
 function paint(){if(!D)return;const r=R(),all=[...r.nights].sort((a,b)=>b.e-a.e),last=all[0];
 const week=[...Array(7)].map((_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);return{d,h:all.filter(n=>new Date(n.e).toDateString()==d.toDateString()).reduce((a,n)=>a+H(n),0)}});
 const got=week.filter(x=>x.h),av=got.length?got.reduce((a,x)=>a+x.h,0)/got.length:0,top=Math.max(r.goal,...week.map(x=>x.h));
 const rn=rate&&r.nights.find(n=>n.id==rate);
 let over='';
 if(sheet=='log'){const pages=Math.max(1,Math.ceil(all.length/4));pg=Math.min(pg,pages-1);
-over=`<b>Sleep log</b>${all.slice(pg*4,pg*4+4).map(n=>`<div class="row2"><div class="grow"><b>${f(H(n))}</b> ${new Date(n.e).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}<br><small>${tm(n.s)} to ${tm(n.e)}${n.nap?', nap':''}</small></div><button data-ed="${n.id}" aria-label="Edit">${sv('M4 20l1-5L16 4l4 4L9 19z')}</button><button data-del="${n.id}" style="min-width:84px${doom_==n.id?';background:#c62828;border-color:#c62828;color:#fff':''}">${doom_==n.id?'Confirm':'Delete'}</button></div>`).join('')||'<p>No nights yet. Start the timer or add one.</p>'}<div class="row2"><button data-a="newer" ${pg?'':'disabled'}>Newer</button><span class="grow" style="text-align:center">${pg+1} of ${pages}</span><button data-a="older" ${pg<pages-1?'':'disabled'}>Older</button></div><div class="row2"><button data-a="wipe" ${all.length?'':'disabled'}>${armed?'Tap again to delete all':'Delete all'}</button><span class="grow"></span><button data-a="close">Close</button></div>`}
+over=`<b>Sleep log</b>${all.slice(pg*4,pg*4+4).map(n=>`<div class="row2"><div class="grow"><b>${f(H(n))}</b> ${new Date(n.e).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}<br><small>${tm(n.s)} to ${tm(n.e)}${n.nap?', nap':''}</small></div><button data-ed="${n.id}" aria-label="Edit">${sv('M4 20l1-5L16 4l4 4L9 19z')}</button>${bin(n.id)}</div>`).join('')||'<p>No nights yet. Start the timer or add one.</p>'}<div class="row2"><button data-a="newer" ${pg?'':'disabled'}>Newer</button><span class="grow" style="text-align:center">${pg+1} of ${pages}</span><button data-a="older" ${pg<pages-1?'':'disabled'}>Older</button></div><div class="row2"><button data-a="wipe" ${all.length?'':'disabled'}>${armed?'Tap again to delete all':'Delete all'}</button><span class="grow"></span><button data-a="close">Close</button></div>`}
 if(sheet=='add'){const e=r.nights.find(n=>n.id==edit)||{s:Date.now()-r.goal*36e5,e:Date.now()};
 over=`<b>${edit?'Edit sleep':'Add sleep'}</b><label>Fell asleep<input id="rs" type="datetime-local" value="${loc(e.s)}"></label><label>Woke up<input id="re" type="datetime-local" value="${loc(e.e)}"></label><div class="row2"><button data-a="close">Cancel</button><span class="grow"></span><button class="go" data-a="put">Save sleep</button></div>`}
 v.innerHTML=`<div class="row2"><button data-a="back" aria-label="Back">${sv('M15 5l-7 7 7 7')}</button><b class="grow">Sleep</b><button data-g="-.5" aria-label="Lower goal">−</button><span>${r.goal}h goal</span><button data-g=".5" aria-label="Raise goal">+</button></div>
-<div class="sky">${SKY}<svg class="moon" viewBox="0 0 24 24"><path d="${MOON}"/></svg><div class="big" id="rel">${r.start?clock(Date.now()-r.start):last?f(H(last)):'0h 0m 0s'}</div><small>${r.start?'asleep since '+tm(r.start):last?'your last sleep':''}</small><div class="say">${say(r,last)}</div>${rn?`<div class="stars" aria-label="Rate this sleep">${[1,2,3,4,5].map(i=>`<button data-q="${i}">${i<=rn.q?'★':'☆'}</button>`).join('')}</div>`:''}<button class="go" data-a="${r.start?'wake':'bed'}">${r.start?'I’m awake':'Start sleeping'}</button></div>
+<div class="sky">${SKY}<svg class="moon" viewBox="0 0 24 24"><path d="${MOON}"/></svg><div class="big" id="rel">${r.start?clock(Date.now()-r.start):last?f(H(last)):'0h 0m 0s'}</div><small>${r.start?'asleep since '+tm(r.start):last?'your last sleep':''}</small>${!r.start&&last?bin(last.id):''}<div class="say">${say(r,last)}</div>${rn?`<div class="stars" aria-label="Rate this sleep">${[1,2,3,4,5].map(i=>`<button data-q="${i}">${i<=rn.q?'★':'☆'}</button>`).join('')}</div>`:''}<button class="go" data-a="${r.start?'wake':'bed'}">${r.start?'I’m awake':'Start sleeping'}</button></div>
 <div class="card"><div class="row2"><b class="grow">This week</b><small>${got.length?`avg ${f(av)}, ${got.filter(x=>x.h>=r.goal).length} of 7 on goal`:'nothing logged yet'}</small></div><div class="bars">${week.map(x=>`<span class="${x.h>=r.goal?'hit':''}"><div class="tr"><i style="height:${x.h/top*100}%"></i></div>${x.d.toLocaleDateString([],{weekday:'narrow'})}</span>`).join('')}</div></div>
 <div class="row2"><button data-a="play" aria-label="Play or pause">${sv(now&&now.k=='sleep'&&!$('player').paused?'M8 5v14M16 5v14':'M7 4l13 8-13 8z')}</button><span class="grow">${now&&now.k=='sleep'?esc(title(now.n)):songs_.length?'Sleep sounds':'Add sound'}</span><button data-a="off">${mins?'Stops '+mins+'m':'No timer'}</button><label class="plus" aria-label="Add music">+<input type="file" accept=".mp3,.mp4" multiple hidden></label></div>
 <div class="row2 nav2"><button data-a="log">Sleep log</button><button data-a="add">Add by hand</button></div>${over?`<div class="veil"><div class="sheet">${over}</div></div>`:''}`}
 const load=async()=>{try{songs_=await songList('sleep')}catch(e){songs_=[]}paint()};
 setInterval(()=>{if(until&&Date.now()>=until){until=mins=0;$('player').pause();if(page=='Rest'&&sheet!='add')paint()}if(page!='Rest'||!D)return;const r=R(),el=v.querySelector('#rel');if(r.start&&el)el.textContent=clock(Date.now()-r.start)},1000);
 for(const e of['play','pause'])$('player').addEventListener(e,()=>{if(page=='Rest'&&sheet!='add')paint()});
-v.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const r=R(),d=b.dataset,a=d.a;if(a!='wipe')armed=false;if(!d.del)doom_=0;
+v.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const r=R(),d=b.dataset,a=d.a;if(a!='wipe')armed=false;if(d.del)return;
 if(a=='back')return show('Dashboard');
 if(a=='play'){if(now&&now.k=='sleep')toggle();else if(songs_.length)play('sleep',songs_,0);else v.querySelector('input[type=file]').click();return paint()}
 if(a=='off'){mins={0:15,15:30,30:60,60:0}[mins];until=mins?Date.now()+mins*6e4:0;return paint()}
@@ -535,15 +539,17 @@ if(a=='log'||a=='add'||a=='close'){sheet=a=='close'?'':a;edit=null;pg=0;return p
 if(a=='newer'||a=='older'){pg+=a=='older'?1:-1;return paint()}
 if(d.ed){edit=+d.ed;sheet='add';return paint()}
 if(a=='wipe'&&!armed){armed=true;return paint()}
-if(d.del&&doom_!=d.del){doom_=+d.del;return paint()}
 if(a=='wipe'){r.nights=[];armed=false;rate=null}
-else if(d.del){r.nights=r.nights.filter(n=>n.id!=d.del);doom_=0;rate=null}
 else if(d.g)r.goal=Math.min(12,Math.max(3,r.goal+ +d.g));
 else if(a=='bed'){r.start=Date.now();rate=null}
 else if(a=='wake'){if(!r.start)return;const e=Date.now();r.nights.push({id:e,s:r.start,e,nap:e-r.start<108e5,q:3,w:0,acts:r.pre,place:'',note:''});delete r.start;rate=e}
 else if(d.q){const n=r.nights.find(n=>n.id==rate);if(n)n.q=+d.q;rate=null}
 else if(a=='put'){const s=+new Date($('rs').value),e=+new Date($('re').value);if(!(e>s&&e-s<=864e5&&e<=Date.now()+6e4))return alert('Wake time must be after sleep time, within 24 hours, and not in the future.');const old=r.nights.find(n=>n.id==edit);if(old)undoable();r.nights=r.nights.filter(n=>n!==old).concat({q:3,w:0,place:'',note:'',acts:[],...old,id:old?old.id:Date.now(),s,e,nap:e-s<108e5});sheet=old?'log':'';edit=null}
 else return;save();paint()};
+const drop=()=>{clearTimeout(held);v.querySelectorAll('.bin.h').forEach(b=>b.classList.remove('h'))};
+v.onpointerdown=ev=>{const b=ev.target.closest('.bin');if(!b)return;drop();b.classList.add('h');held=setTimeout(()=>{const r=R();r.nights=r.nights.filter(n=>n.id!=b.dataset.del);rate=null;navigator.vibrate?.(30);save();paint()},800)};
+for(const e of['pointerup','pointercancel','pointerout'])v.addEventListener(e,ev=>{if(ev.type!='pointerout'||!ev.relatedTarget?.closest?.('.bin'))drop()});
+v.oncontextmenu=ev=>ev.preventDefault();
 v.onchange=async ev=>{if(ev.target.type=='file'){await songs('sleep',ev.target);await load()}};
 window.restReset=()=>{until=mins=0;edit=rate=null;sheet='';paint();load()};
 const s=show;show=p=>{const moved=p!=page;s(p);const menu=$('menu'),nav=menu.parentNode;
