@@ -829,3 +829,51 @@ const blank=id('blank'),EGG=['👷 Still pouring concrete…','🧱 One brick at
 if(blank)blank.addEventListener('click',e=>{if(e.target.closest('button'))return;let g=id('egg');if(!g){g=document.createElement('span');g.id='egg';blank.append(g)}g.textContent=EGG[n++%EGG.length]});
 })();
 </script>
+<style>
+*{-webkit-tap-highlight-color:transparent}button,.wf,.plus{touch-action:manipulation}
+button,.wf{transition:scale .25s cubic-bezier(.34,1.56,.64,1),background-color .2s!important}button:active:not(.bin),.wf:active,.plus:active{scale:.92;transform:none}
+#tcard{position:relative}#pbtn{position:absolute;right:12px;top:12px;width:42px;height:42px;padding:9px;border-radius:50%;margin:0}
+.ov svg,#pbtn svg{width:22px;height:22px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#tcard .center:has(#mm){font-size:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}#tcard .center:has(#mm) input{width:100%;min-width:0;box-sizing:border-box;margin:0}#tcard .center:has(#mm) button{margin:0}#tcard .center:has(#mm)>:first-child:not(input){grid-column:1/-1}#tcard .center:has(#mm){}
+@media(max-width:700px){#Speed h2{margin:0 0 6px}#Speed{zoom:.87}}
+nav #menu{flex:1;display:flex;flex-direction:column;min-height:max-content}nav #menu button.game{margin:auto 0 6px;flex:none}nav:has(.game) .logsb{margin-top:8px}
+nav button .wf{padding:3px 3px;right:4px}nav button .wf.mn{right:34px}nav button .wf.sw{right:64px}#tcard .lbl{grid-column:1/-1;text-align:center}
+.ov{position:fixed;inset:0;z-index:15;background:var(--bg);box-sizing:border-box;padding:max(10px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;animation:ovin .32s cubic-bezier(.2,.8,.2,1)}
+.ov[hidden]{display:none}body.playing .ov{bottom:96px}@keyframes ovin{from{opacity:0;translate:0 24px}}
+.ov .top{display:flex;align-items:center;gap:10px;width:100%}.ov .row{display:flex;gap:12px;justify-content:center;align-items:center;background:none;border:0;box-shadow:none;padding:0;margin:0}
+.ov button{min-height:44px;margin:0}.ov button.on,.ov button.pri{background:var(--acc)!important;color:var(--bg)!important}:root[data-t=Light] .ov button.on,:root[data-t=Light] .ov button.pri{color:#fff!important}
+.ov button.round{width:76px;height:76px;border-radius:50%;padding:0}
+.ov .dial{position:relative;width:min(290px,78vw,42vh);aspect-ratio:1;margin:auto 0}.ov .dial svg{width:100%;height:100%;rotate:-90deg}.ov .dial circle{stroke:var(--sel);stroke-width:7}.ov .dial circle+circle{stroke:var(--acc);stroke-dasharray:100;transition:stroke-dashoffset .4s linear}
+.ov .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.ov .mid b{font-size:52px;font-variant-numeric:tabular-nums;color:var(--head)}
+#Watch .time{font-size:min(68px,18vw);font-weight:300;font-variant-numeric:tabular-nums;margin:6vh 0 0;color:var(--head)}
+#Watch .laps{flex:1;min-height:0;overflow:auto;width:100%;font-variant-numeric:tabular-nums}#Watch .laps div{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line);animation:ovin .3s}
+</style>
+<script>
+{const sv=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`,BACK=sv('M15 5l-7 7 7 7'),TOM=sv('M12 7c5 0 8 3 8 7s-3 7-8 7-8-3-8-7 3-7 8-7zM12 7V3M8 4l4 3 4-3'),SW=sv('M12 8a7 7 0 100 14 7 7 0 000-14zM12 15l3-3M10 2h4M12 2v6M18 7l2-2');
+const make=id=>{const v=document.createElement('div');v.id=id;v.className='ov';v.hidden=true;document.body.append(v);PAGES.push(id);return v};
+const po=make('Pomo'),wa=make('Watch');
+const P=()=>D.pomo||={w:25,b:5,brk:false,end:0,left:0,n:0};
+const full=m=>(m.brk?m.b:m.w)*6e4,left=m=>m.end?Math.max(0,m.end-Date.now()):m.left||full(m),two=n=>String(Math.floor(n)).padStart(2,'0');
+const top=t=>`<div class="top"><button data-a="back" aria-label="Back">${BACK}</button><b>${t}</b></div>`;
+function pomo(){const m=P(),custom=!(m.w==25&&m.b==5||m.w==50&&m.b==10),step=(k,l)=>`<span>${l}</span><button data-s="${k}-1" aria-label="${l} less">−</button><b>${m[k]}</b><button data-s="${k}+1" aria-label="${l} more">+</button>`;
+po.innerHTML=top('Pomodoro')+`<div class="row">${[[25,5],[50,10]].map(([w,b])=>`<button data-m="${w},${b}" class="${m.w==w&&m.b==b?'on':''}">${w} / ${b}</button>`).join('')}<button data-m="30,5" class="${custom?'on':''}">Custom</button></div>${custom?`<div class="row">${step('w','Focus')}</div><div class="row">${step('b','Break')}</div>`:''}<div class="dial"><svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54"/><circle id="pa" cx="60" cy="60" r="54" pathLength="100" stroke-linecap="round"/></svg><div class="mid"><span>${m.brk?'Break':'Focus'}</span><b id="pt"></b><small>${m.n} ${m.n==1?'cycle':'cycles'} done</small></div></div><div class="row"><button class="round" data-a="reset" aria-label="Reset">${sv('M4 12a8 8 0 108-8 8 8 0 00-6 3M5 3v5h5')}</button><button class="round pri" data-a="go" aria-label="${m.end?'Pause':'Start'}">${sv(m.end?'M8 5v14M16 5v14':'M7 4l13 8-13 8z')}</button><button class="round" data-a="skip" aria-label="Skip">${sv('M5 5l10 7-10 7zM19 5v14')}</button></div>`;pface()}
+function pface(){const m=P(),l=left(m),s=Math.ceil(l/1000),t=po.querySelector('#pt');if(!t)return;t.textContent=two(s/60)+':'+two(s%60);po.querySelector('#pa').style.strokeDashoffset=100*(1-l/full(m))}
+const beep=()=>{try{const c=new AudioContext();[0,.25,.5].forEach(t=>{const o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.15)})}catch(e){}};
+const next=(m,done)=>{if(!m.brk&&done)m.n++;m.brk=!m.brk;m.left=0};
+setInterval(()=>{if(!D)return;const m=D.pomo;if(m&&m.end&&Date.now()>=m.end){const late=Date.now()-m.end>6e4;next(m,true);m.end=late?0:Date.now()+full(m);beep();save();if(page=='Pomo')pomo()}else if(page=='Pomo')pface()},250);
+const W=()=>D.sw||={start:0,acc:0,laps:[]},el=s=>s.acc+(s.start?Date.now()-s.start:0),fmt=t=>(t>=36e5?Math.floor(t/36e5)+':':'')+two(t/6e4%60)+':'+two(t/1000%60)+'.'+two(t/10%100);
+function watch(){const s=W();wa.innerHTML=top('Stopwatch')+`<div class="time" id="wt">${fmt(el(s))}</div><div class="laps">${s.laps.map((t,i)=>`<div><span>Lap ${s.laps.length-i}</span><span>+${fmt(t-(s.laps[i+1]||0))}</span><span>${fmt(t)}</span></div>`).join('')}</div><div class="row"><button class="round" data-a="reset" aria-label="Reset">${sv('M4 12a8 8 0 108-8 8 8 0 00-6 3M5 3v5h5')}</button><button class="round pri" data-a="go" aria-label="${s.start?'Pause':'Start'}">${sv(s.start?'M8 5v14M16 5v14':'M7 4l13 8-13 8z')}</button><button class="round" data-a="lap" aria-label="Lap">${sv('M5 21V4h13l-3 4 3 4H5')}</button></div>`}
+const frame=()=>{if(page=='Watch'&&D&&W().start){const t=wa.querySelector('#wt');if(t)t.textContent=fmt(el(W()))}requestAnimationFrame(frame)};frame();
+po.onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=P(),a=b.dataset.a;if(a=='back')return show('Dashboard');
+if(b.dataset.m){[m.w,m.b]=b.dataset.m.split(',').map(Number);Object.assign(m,{end:0,left:0,brk:false})}
+else if(b.dataset.s){const s=b.dataset.s,k=s[0];m[k]=Math.min(120,Math.max(1,m[k]+(s[1]=='+'?1:-1)));Object.assign(m,{end:0,left:0})}
+else if(a=='go'){if(m.end){m.left=left(m);m.end=0}else{m.end=Date.now()+left(m);m.left=0}}
+else if(a=='skip'){next(m,false);if(m.end)m.end=Date.now()+full(m)}
+else if(a=='reset')Object.assign(m,{end:0,left:0,brk:false,n:0});save();pomo()};
+wa.onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=W(),a=b.dataset.a;if(a=='back')return show('Dashboard');
+if(a=='go'){if(s.start){s.acc=el(s);s.start=0}else s.start=Date.now()}else if(a=='lap'){if(!s.start)return;s.laps.unshift(el(s))}else Object.assign(s,{start:0,acc:0,laps:[]});save();watch()};
+const pb=document.createElement('button');pb.id='pbtn';pb.title='Pomodoro';pb.setAttribute('aria-label','Pomodoro');pb.innerHTML=TOM;pb.onclick=()=>show('Pomo');$('tcard').append(pb);
+{const c=$('mm').parentNode.firstChild;if(c.nodeType==3){const s=document.createElement('span');s.className='lbl';c.replaceWith(s);s.append(c)}}
+const old=show;show=p=>{old(p);const home=$('menu').querySelector('button');if(home&&!home.querySelector('.sw')){const s=document.createElement('span');s.className='wf sw';s.title='Stopwatch';s.setAttribute('role','button');s.setAttribute('aria-label','Stopwatch');s.innerHTML=SW;s.onclick=e=>{e.stopPropagation();show('Watch')};home.append(s)}home?.querySelector('.sw').classList.toggle('on',p=='Watch');if(D&&p=='Pomo')pomo();if(D&&p=='Watch')watch()};
+const t=setInterval(()=>{if(D){clearInterval(t);show(page)}},300)}
+</script>
