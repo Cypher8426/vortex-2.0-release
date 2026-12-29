@@ -2,4 +2,4 @@
 
 Separate app from Vortex. Android only.
 
-**[Download 2.0.2](https://github.com/Cypher8426/vortex-2.0-release/raw/main/android/2.0.2/Vortex.apk)**
+**[Download 2.0.3](https://github.com/Cypher8426/vortex-2.0-release/raw/main/android/2.0.3/Vortex.apk)**

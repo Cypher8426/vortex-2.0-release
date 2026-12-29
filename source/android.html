@@ -507,7 +507,7 @@ const R=()=>{const r=D.rest||={};r.goal||=8;r.nights||=[];r.pre||=[];return r};
 const sv=p=>`<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`;
 const H=n=>(n.e-n.s)/36e5,f=h=>{const s=Math.floor(h*3600+1e-3);return Math.floor(s/3600)+'h '+Math.floor(s/60)%60+'m '+s%60+'s'},tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),loc=t=>new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return [s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')};
-let sheet='',edit=null,pg=0,rate=null,songs_=[],mins=0,until=0,armed=false;
+let doom_=0,sheet='',edit=null,pg=0,rate=null,songs_=[],mins=0,until=0,armed=false;
 const SKY=[[6,10],[18,34],[29,6],[70,9],[86,26],[93,56],[8,62],[60,3],[80,72],[16,86],[42,14],[90,90]].map(([x,y],i)=>`<i class="st" style="left:${x}%;top:${y}%;animation-delay:${-i*.55}s;scale:${i%3?.6:1}"></i>`).join('')+'<i class="shoot"></i>';
 const say=(r,last)=>r.start?'Phone down, eyes closed. I’ve got the clock.':!last?'Your first night starts with one tap.':H(last)>=r.goal?'You slept like you meant it.':H(last)>=r.goal-1.5?'So close. A slightly earlier night does it.':'Short one. Be kind to yourself tonight.';
 function paint(){if(!D)return;const r=R(),all=[...r.nights].sort((a,b)=>b.e-a.e),last=all[0];
@@ -516,7 +516,7 @@ const got=week.filter(x=>x.h),av=got.length?got.reduce((a,x)=>a+x.h,0)/got.lengt
 const rn=rate&&r.nights.find(n=>n.id==rate);
 let over='';
 if(sheet=='log'){const pages=Math.max(1,Math.ceil(all.length/4));pg=Math.min(pg,pages-1);
-over=`<b>Sleep log</b>${all.slice(pg*4,pg*4+4).map(n=>`<div class="row2"><div class="grow"><b>${f(H(n))}</b> ${new Date(n.e).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}<br><small>${tm(n.s)} to ${tm(n.e)}${n.nap?', nap':''}</small></div><button data-ed="${n.id}" aria-label="Edit">${sv('M4 20l1-5L16 4l4 4L9 19z')}</button><button data-del="${n.id}" aria-label="Delete">${sv('M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13')}</button></div>`).join('')||'<p>No nights yet. Start the timer or add one.</p>'}<div class="row2"><button data-a="newer" ${pg?'':'disabled'}>Newer</button><span class="grow" style="text-align:center">${pg+1} of ${pages}</span><button data-a="older" ${pg<pages-1?'':'disabled'}>Older</button></div><div class="row2"><button data-a="wipe" ${all.length?'':'disabled'}>${armed?'Tap again to delete all':'Delete all'}</button><span class="grow"></span><button data-a="close">Close</button></div>`}
+over=`<b>Sleep log</b>${all.slice(pg*4,pg*4+4).map(n=>`<div class="row2"><div class="grow"><b>${f(H(n))}</b> ${new Date(n.e).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}<br><small>${tm(n.s)} to ${tm(n.e)}${n.nap?', nap':''}</small></div><button data-ed="${n.id}" aria-label="Edit">${sv('M4 20l1-5L16 4l4 4L9 19z')}</button><button data-del="${n.id}" style="min-width:84px${doom_==n.id?';background:#c62828;border-color:#c62828;color:#fff':''}">${doom_==n.id?'Confirm':'Delete'}</button></div>`).join('')||'<p>No nights yet. Start the timer or add one.</p>'}<div class="row2"><button data-a="newer" ${pg?'':'disabled'}>Newer</button><span class="grow" style="text-align:center">${pg+1} of ${pages}</span><button data-a="older" ${pg<pages-1?'':'disabled'}>Older</button></div><div class="row2"><button data-a="wipe" ${all.length?'':'disabled'}>${armed?'Tap again to delete all':'Delete all'}</button><span class="grow"></span><button data-a="close">Close</button></div>`}
 if(sheet=='add'){const e=r.nights.find(n=>n.id==edit)||{s:Date.now()-r.goal*36e5,e:Date.now()};
 over=`<b>${edit?'Edit sleep':'Add sleep'}</b><label>Fell asleep<input id="rs" type="datetime-local" value="${loc(e.s)}"></label><label>Woke up<input id="re" type="datetime-local" value="${loc(e.e)}"></label><div class="row2"><button data-a="close">Cancel</button><span class="grow"></span><button class="go" data-a="put">Save sleep</button></div>`}
 v.innerHTML=`<div class="row2"><button data-a="back" aria-label="Back">${sv('M15 5l-7 7 7 7')}</button><b class="grow">Sleep</b><button data-g="-.5" aria-label="Lower goal">−</button><span>${r.goal}h goal</span><button data-g=".5" aria-label="Raise goal">+</button></div>
@@ -527,7 +527,7 @@ v.innerHTML=`<div class="row2"><button data-a="back" aria-label="Back">${sv('M15
 const load=async()=>{try{songs_=await songList('sleep')}catch(e){songs_=[]}paint()};
 setInterval(()=>{if(until&&Date.now()>=until){until=mins=0;$('player').pause();if(page=='Rest'&&sheet!='add')paint()}if(page!='Rest'||!D)return;const r=R(),el=v.querySelector('#rel');if(r.start&&el)el.textContent=clock(Date.now()-r.start)},1000);
 for(const e of['play','pause'])$('player').addEventListener(e,()=>{if(page=='Rest'&&sheet!='add')paint()});
-v.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const r=R(),d=b.dataset,a=d.a;if(a!='wipe')armed=false;
+v.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const r=R(),d=b.dataset,a=d.a;if(a!='wipe')armed=false;if(!d.del)doom_=0;
 if(a=='back')return show('Dashboard');
 if(a=='play'){if(now&&now.k=='sleep')toggle();else if(songs_.length)play('sleep',songs_,0);else v.querySelector('input[type=file]').click();return paint()}
 if(a=='off'){mins={0:15,15:30,30:60,60:0}[mins];until=mins?Date.now()+mins*6e4:0;return paint()}
@@ -535,8 +535,9 @@ if(a=='log'||a=='add'||a=='close'){sheet=a=='close'?'':a;edit=null;pg=0;return p
 if(a=='newer'||a=='older'){pg+=a=='older'?1:-1;return paint()}
 if(d.ed){edit=+d.ed;sheet='add';return paint()}
 if(a=='wipe'&&!armed){armed=true;return paint()}
-if(a=='wipe'){undoable();r.nights=[];armed=false}
-else if(d.del){undoable();r.nights=r.nights.filter(n=>n.id!=d.del)}
+if(d.del&&doom_!=d.del){doom_=+d.del;return paint()}
+if(a=='wipe'){r.nights=[];armed=false;rate=null}
+else if(d.del){r.nights=r.nights.filter(n=>n.id!=d.del);doom_=0;rate=null}
 else if(d.g)r.goal=Math.min(12,Math.max(3,r.goal+ +d.g));
 else if(a=='bed'){r.start=Date.now();rate=null}
 else if(a=='wake'){if(!r.start)return;const e=Date.now();r.nights.push({id:e,s:r.start,e,nap:e-r.start<108e5,q:3,w:0,acts:r.pre,place:'',note:''});delete r.start;rate=e}
